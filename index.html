@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SME Consultant App - キーワード暗記</title>
+  <style>
+    :root {
+      --bg-color: #121212;
+      --card-bg: #1e1e1e;
+      --memo-bg: #25282c;
+      --text-main: #f0f0f0;
+      --text-sub: #a0a0a0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --border: #333333;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--card-bg);
+      font-size: 0.85rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .file-label, select {
+      background-color: #2c2c2c;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    button:active, .file-label:active {
+      background-color: #3d3d3d;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .progress {
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+      font-weight: bold;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      overflow-y: auto;
+      cursor: pointer;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .category-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .category-badge {
+      background-color: rgba(59, 130, 246, 0.15);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    .sub-category-badge {
+      background-color: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    .category-sep {
+      color: var(--text-sub);
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    .question-box {
+      font-size: 1.25rem;
+      font-weight: bold;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .answer-section {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--border);
+      animation: fadeIn 0.15s ease-out;
+    }
+
+    .answer-section.visible {
+      display: flex;
+    }
+
+    .answer-label {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: bold;
+      letter-spacing: 0.05em;
+    }
+
+    .answer-text {
+      font-size: 1.35rem;
+      font-weight: bold;
+      color: #60a5fa;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .memo-box {
+      background-color: var(--memo-bg);
+      border-left: 3px solid var(--accent);
+      padding: 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: #d1d5db;
+      white-space: pre-wrap;
+    }
+
+    .memo-title {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+
+    footer {
+      padding: 12px 16px;
+      background-color: var(--card-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-prev {
+      flex: 1;
+      padding: 14px;
+      font-size: 0.95rem;
+    }
+
+    .btn-action {
+      flex: 3;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: bold;
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-action:active {
+      background-color: var(--accent-hover);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="controls">
+      <label class="file-label">
+        JSON読込
+        <input type="file" id="jsonInput" accept=".json,application/json">
+      </label>
+      <select id="categoryFilter" aria-label="大分類フィルタ">
+        <option value="ALL">全科目</option>
+      </select>
+      <select id="subCategoryFilter" aria-label="中分類フィルタ">
+        <option value="ALL">全分野</option>
+      </select>
+      <button id="shuffleBtn">シャッフル</button>
+    </div>
+    <div class="progress" id="progressText">1 / 50</div>
+  </header>
+
+  <main id="tapArea">
+    <div class="card">
+      <div class="category-group" id="categoryGroup">
+        <span class="category-badge" id="categoryText">01_企業経営理論</span>
+        <span class="category-sep" id="categorySep">&gt;</span>
+        <span class="sub-category-badge" id="subCategoryText">戦略論</span>
+      </div>
+      <div class="question-box" id="questionText">読み込み中...</div>
+
+      <div class="answer-section" id="answerSection">
+        <div>
+          <div class="answer-label">ANSWER</div>
+          <div class="answer-text" id="answerText"></div>
+        </div>
+        <div class="memo-box" id="memoContainer">
+          <div class="memo-title">💡 補足メモ</div>
+          <div id="memoText"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <button class="btn-prev" id="prevBtn">← 前へ</button>
+    <button class="btn-action" id="actionBtn">回答を表示</button>
+  </footer>
+
+  <script>
+    const INITIAL_SAMPLE_CARDS = [
+      // 01_企業経営理論 > 戦略論（5問）
+      {
+        category: "01_企業経営理論",
+        subCategory: "戦略論",
+        question: "ファイブフォース分析（ポーターの5つの競争要因）を構成する5つの要素は？",
+        answer: "1. 新規参入の脅威\n2. 代替品の脅威\n3. 買い手（顧客）の交渉力\n4. 売り手（供給業者）の交渉力\n5. 既存企業間の敵対関係",
+        memo: "業界構造の魅力度（収益性）を分析するフレームワーク。5つの力が強いほど業界全体の利益率は圧迫されやすくなる。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "戦略論",
+        question: "ポーターの3つの基本戦略（競争戦略）とは？",
+        answer: "1. コスト・リーダーシップ戦略\n2. 差別化戦略\n3. 集中戦略",
+        memo: "「競争優位（低コストか差別化か）」×「競争範囲（業界全体か特定セグメントか）」で整理される。中途半端な状態はスタック・イン・ザ・ミドルに陥りやすい。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "戦略論",
+        question: "VRIO分析で、持続的競争優位につながる4つの評価基準は？",
+        answer: "V: 経済的価値（Value）\nR: 希少性（Rarity）\nI: 模倣困難性（Inimitability）\nO: 組織（Organization）",
+        memo: "経営資源・ケイパビリティが持続的優位を生むかを見る枠組み。Vだけなら競争均衡、V+Rなら一時的競争優位、V+R+I+Oが揃って持続的競争優位になる。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "戦略論",
+        question: "アンゾフの成長マトリクスにおける4つの成長戦略は？",
+        answer: "1. 市場浸透戦略\n2. 新製品開発戦略\n3. 新市場開拓戦略\n4. 多角化戦略",
+        memo: "「製品（既存・新規）」×「市場（既存・新規）」の2軸で分類。多角化は水平型・垂直型・集中型・集成型に分かれる。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "戦略論",
+        question: "PPM（プロダクト・ポートフォリオ・マネジメント）の4つの象限は？",
+        answer: "1. 花形（高成長率・高相対的市場シェア）\n2. 金のなる木（低成長率・高相対的市場シェア）\n3. 問題児（高成長率・低相対的市場シェア）\n4. 負け犬（低成長率・低相対的市場シェア）",
+        memo: "「市場成長率」と「相対的市場シェア」の2軸。金のなる木で生み出したキャッシュを花形や問題児へ配分して事業ポートフォリオを最適化する。"
+      },
+
+      // 01_企業経営理論 > 組織論（5問）
+      {
+        category: "01_企業経営理論",
+        subCategory: "組織論",
+        question: "ミンツバーグが提唱した組織の5つの基本構成要素は？",
+        answer: "1. 戦略的頂点\n2. 中間ライン\n3. 現業部門\n4. テクノストラクチャ\n5. サポート・スタッフ",
+        memo: "組織構造の類型（機械的官僚制、事業部制、アドホクラシーなど）は、どの要素が支配的・中心的役割を果たすかで特徴づけられる。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "組織論",
+        question: "マズローの欲求段階説における5つの欲求を低い段階から順に挙げると？",
+        answer: "1. 生理的欲求\n2. 安全の欲求\n3. 社会的欲求（所属と愛の欲求）\n4. 承認の欲求\n5. 自己実現の欲求",
+        memo: "低次の欲求がある程度満たされると、次の高次欲求が行動の動機付けになるという考え方。後に自己超越欲求を加える議論もある。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "組織論",
+        question: "ハーズバーグの二要因理論における「衛生要因」と「動機付け要因」の違いは？",
+        answer: "・衛生要因：不満の予防にはなるが、満足を高める力は弱い（給与、作業条件、会社方針など）\n・動機付け要因：満足や意欲を高める要因（達成、承認、仕事そのもの、責任など）",
+        memo: "「満足の反対は不満足ではなく無満足」「不満足の反対は満足ではなく無不満足」という点が頻出ポイント。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "組織論",
+        question: "野中郁次郎らが提唱したSECIモデルの4つの知識変換プロセスは？",
+        answer: "1. 共同化（暗黙知 → 暗黙知）\n2. 表出化（暗黙知 → 形式知）\n3. 連結化（形式知 → 形式知）\n4. 内面化（形式知 → 暗黙知）",
+        memo: "個人の経験や勘などの暗黙知と、マニュアルやデータなどの形式知をスパイラル状に循環させることで組織的知識創造が起きる。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "組織論",
+        question: "ジョハリの窓における4つの窓（領域）とは？",
+        answer: "1. 開放の窓（自分も他人も知っている）\n2. 盲点の窓（他人は知っているが自分は知らない）\n3. 秘密の窓（自分は知っているが他人は知らない）\n4. 未知の窓（自分も他人も知らない）",
+        memo: "自己開示（秘密の窓を減らす）やフィードバック（盲点の窓を減らす）を通じて、開放の窓を広げることが相互理解やチームワーク向上につながる。"
+      },
+
+      // 01_企業経営理論 > マーケティング論（5問）
+      {
+        category: "01_企業経営理論",
+        subCategory: "マーケティング論",
+        question: "マーケティングの4Pを構成する4つの要素は？",
+        answer: "1. Product（製品）\n2. Price（価格）\n3. Promotion（プロモーション／販売促進）\n4. Place（流通／チャネル）",
+        memo: "売り手側の視点から整理したマーケティング・ミックス。買い手視点の4C（顧客価値、顧客コスト、コミュニケーション、利便性）と対応づけて押さえる。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "マーケティング論",
+        question: "ロジャーズの普及理論（イノベーション普及学）における採用者5分類は？",
+        answer: "1. イノベーター（革新者：2.5%）\n2. アーリーアダプター（初期採用者：13.5%）\n3. アーリーマジョリティ（前期追随者：34%）\n4. レイトマジョリティ（後期追随者：34%）\n5. ラガード（遅滞者：16%）",
+        memo: "アーリーアダプターとアーリーマジョリティの間には「キャズム（深い溝）」が存在するとされ、これを越えることが普及の鍵になる。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "マーケティング論",
+        question: "RFM分析における3つの指標とは？",
+        answer: "R: Recency（最終購入日・直近性）\nF: Frequency（購入頻度）\nM: Monetary（購入金額）",
+        memo: "既存顧客を購買行動の指標でグループ化し、優良顧客の抽出や休眠顧客へのアプローチ施策などに活用する顧客分析手法。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "マーケティング論",
+        question: "ブランド・エクイティの構成要素としてアーカーが挙げた主な4つの資産は？",
+        answer: "1. ブランド知覚・ロイヤルティ（ブランドロイヤルティ）\n2. ブランド認知\n3. 知覚品質\n4. ブランド連想",
+        memo: "これらに「その他の独自ブランド資産（特許・商標・チャネル関係など）」を加えた5つで整理されることも多い。"
+      },
+      {
+        category: "01_企業経営理論",
+        subCategory: "マーケティング論",
+        question: "STPマーケティングの3つの要素は？",
+        answer: "S: Segmentation（市場細分化）\nT: Targeting（標的市場の選定）\nP: Positioning（自社の立ち位置・差別化定義）",
+        memo: "市場全体を均質とみなさず、セグメンテーション→ターゲティング→ポジショニングの順で狙う市場と提供価値を明確にする。"
+      },
+
+      // 02_財務・会計（5問）
+      {
+        category: "02_財務・会計",
+        subCategory: "管理会計・CVP分析",
+        question: "損益分岐点売上高を求める公式は？",
+        answer: "固定費 ÷ 限界利益率\n（限界利益率 ＝ 1 － 変動費率）",
+        memo: "限界利益 ＝ 売上高 － 変動費。目標営業利益を達成するための売上高を求める場合は「（固定費 ＋ 目標営業利益）÷ 限界利益率」となる。"
+      },
+      {
+        category: "02_財務・会計",
+        subCategory: "財務分析",
+        question: "自己資本利益率（ROE）をデュポン分解したときの3つの構成要素は？",
+        answer: "ROE ＝ 売上高当期純利益率 × 総資産回転率 × 財務レバレッジ（総資産 ÷ 自己資本）",
+        memo: "収益性（利益率）、効率性（回転率）、財務安全性・レバレッジの3つの観点からROEの水準や変化要因を分解して分析できる。"
+      },
+      {
+        category: "02_財務・会計",
+        subCategory: "企業価値・投資評価",
+        question: "正味現在価値法（NPV法）において、投資案が経済的に望ましいと判断する基準は？",
+        answer: "NPV ＞ 0（キャッシュフローの現在価値の合計 － 初期投資額 がプラス）",
+        memo: "割引率には資本コスト（WACCなど）を用いるのが一般的。NPVがゼロを上回る投資案は企業価値を高める。"
+      },
+      {
+        category: "02_財務・会計",
+        subCategory: "企業価値・投資評価",
+        question: "加重平均資本コスト（WACC）を計算する際、負債コストに法人税率を乗じて「1 − 実効税率」を掛ける理由は？",
+        answer: "支払利息が税務上損金算入され、法人税の節税効果（タックス・シールド）が生じるため",
+        memo: "負債コストは税引後の実質コストで評価するのが原則。株主資本コストには同様の損金算入効果はない。"
+      },
+      {
+        category: "02_財務・会計",
+        subCategory: "財務諸表・会計基準",
+        question: "キャッシュ・フロー計算書における「営業活動によるキャッシュ・フロー」の主な内容とは？",
+        answer: "本業の営業活動や、投資・財務以外の取引による現金の増減（税引前当期純利益、減価償却費、売上債権・棚卸資産・仕入債務の増減、法人税等の支払など）",
+        memo: "間接法では、減価償却費のような「現金支出を伴わない費用」は足し戻し、売掛金の増加のような「利益は出ているが現金未回収の要因」は差し引いて調整する。"
+      },
+
+      // 03_運営管理（5問）
+      {
+        category: "03_運営管理",
+        subCategory: "生産管理",
+        question: "MRP（資材所要量計画）において、部品の正味所要量を求める基本的な考え方は？",
+        answer: "総所要量 － （手元在庫量 ＋ 入庫予定量 ＋ 安全在庫量）",
+        memo: "基準生産計画（MPS）や部品表（BOM）、在庫情報を基に、必要な資材を「必要な量だけ・必要な時期に」発注・手配するための計画手法。"
+      },
+      {
+        category: "03_運営管理",
+        subCategory: "生産管理",
+        question: "QC七つ道具に含まれる代表的な手法を4つ挙げると？",
+        answer: "パレート図、特性要因図（魚の骨）、ヒストグラム、管理図\n（他にチェックシート、散布図、層別）",
+        memo: "数値データに基づく管理手法が中心。現場の言葉やアイデアを整理する「新QC七つ道具」と混同しないように注意。"
+      },
+      {
+        category: "03_運営管理",
+        subCategory: "生産管理",
+        question: "トヨタ生産方式（TPS）における「自働化（ニンベンのある自働化）」の本質は？",
+        answer: "異常や不良が発生したら機械や工程が自動で停止し、不良品を作り続けない仕組みを作ること",
+        memo: "単なる機械化（自動化）ではなく、人が張り付かなくても異常を検知してラインを止め、原因対策につなげる点が重要。"
+      },
+      {
+        category: "03_運営管理",
+        subCategory: "店舗・販売管理",
+        question: "小売業の店舗運営における「ゴールデンゾーン（黄金の棚割り）」とは？",
+        answer: "顧客が無理なく手を伸ばせ、視線も行きやすい高さ（一般的に床から約80cm〜120cm・腰〜胸の高さ付近）の棚領域",
+        memo: "客単価や粗利率を高めたい主力商品や推奨商品を配置するのに適した売場スペース。"
+      },
+      {
+        category: "03_運営管理",
+        subCategory: "店舗・販売管理",
+        question: "POSデータ分析などで用いられる「PI値（Purchase Incidence）」とは？",
+        answer: "来店客数1,000人（または100人）あたり、その商品が何点（または何人・何金額）買われたかを示す指標",
+        memo: "店舗規模や来店客数の差を平準化して、異なる店舗や期間の間で商品の販売力を比較しやすい指標。"
+      },
+
+      // 04_経済学・経済政策（5問）
+      {
+        category: "04_経済学・経済政策",
+        subCategory: "ミクロ経済学",
+        question: "完全競争市場において、利潤最大化を図る企業が生産量を決定する条件は？",
+        answer: "価格 ＝ 限界費用（P ＝ MC）\n（かつ限界費用曲線が右上がり・平均可変費用を上回る領域）",
+        memo: "追加で1単位生産したときの追加収入（限界収入MR）と追加費用（限界費用MC）が一致するところで利潤が最大になる。"
+      },
+      {
+        category: "04_経済学・経済政策",
+        subCategory: "ミクロ経済学",
+        question: "需要の価格弾力性が「1より大きい（価格弾力的）」とき、価格を引き下げると総売上（支出額）はどうなる？",
+        answer: "増加する",
+        memo: "価格下落率よりも需要量の増加率の方が大きいため、数量増の効果が価格減の効果を上回る。"
+      },
+      {
+        category: "04_経済学・経済政策",
+        subCategory: "マクロ経済学",
+        question: "三面等価の原則において、国民経済計算で等しくなる3つの側面とは？",
+        answer: "1. 国内総生産（GDP・生産面）\n2. 国内総所得（GDI・分配面）\n3. 国内総支出（GDE・支出面）",
+        memo: "ある経済活動で生み出された付加価値は、生産・分配・支出のどの側面から集計しても理論上一致する。"
+      },
+      {
+        category: "04_経済学・経済政策",
+        subCategory: "マクロ経済学",
+        question: "IS-LM分析において、拡張的財政政策（政府支出の増加）を行ったとき、一般的に国民所得（Y）と利子率（r）はどう動く？",
+        answer: "国民所得（Y）は増加し、利子率（r）は上昇する",
+        memo: "IS曲線が右方シフトし、LM曲線との交点が右上へ移動する（利子率上昇による民間投資の減少＝クラウディングアウト効果も論点）。"
+      },
+      {
+        category: "04_経済学・経済政策",
+        subCategory: "財政・金融政策",
+        question: "中央銀行が公開市場操作で「国債の買いオペレーション」を実施すると、市中のマネーストックや金利はどうなりやすい？",
+        answer: "市場に資金が供給されてマネタリーベース・マネーストックが増えやすく、債券価格の上昇（金利低下）方向へ働きやすい",
+        memo: "金融緩和策の代表的な手段の一つ。買いオペは資金供給、売りオペは資金吸収。"
+      },
+
+      // 05_経営法務（5問）
+      {
+        category: "05_経営法務",
+        subCategory: "知的財産権",
+        question: "特許権を取得するための主な要件として代表的な3つは？",
+        answer: "1. 新規性\n2. 進歩性\n3. 産業上の利用可能性",
+        memo: "出願前に自社で発表・公開してしまうと新規性を失う場合があるため、原則として出願前の公開に注意が必要（例外規定あり）。"
+      },
+      {
+        category: "05_経営法務",
+        subCategory: "知的財産権",
+        question: "著作権法において、著作物の創作と同時に発生し、登録などの方式を不要とする原則を何という？",
+        answer: "無方式主義",
+        memo: "特許権や商標権のように特許庁への出願・登録を経て権利が発生する「方式主義」と対比される。"
+      },
+      {
+        category: "05_経営法務",
+        subCategory: "会社法",
+        question: "株式会社の株主総会における「普通決議」の一般的な成立要件は？",
+        answer: "議決権を行使することができる株主の議決権の過半数を有する株主が出席し、出席した当該株主の議決権の過半数で行う",
+        memo: "定款で定足数を別段に定めることも可能（役員の選任決議は3分の1未満に下げることはできないなど制限あり）。"
+      },
+      {
+        category: "05_経営法務",
+        subCategory: "取引・競争法",
+        question: "下請法（中小受託取引適正化法など関連法規を含む取引規制の枠組み）において、親事業者に禁止されている主な行為は？",
+        answer: "受領拒否、下請代金の支払遅延、下請代金の減額、返品、買いたたき、購入・利用強制など",
+        memo: "親事業者側に「責任がないのに」代金を減額したり、納期に遅れてもいないのに受領を拒否したりすることが禁じられている。"
+      },
+      {
+        category: "05_経営法務",
+        subCategory: "民法・債権法",
+        question: "契約不適合責任において、買主が売主に対して請求できる主な救済手段を4つ挙げると？",
+        answer: "1. 追完請求（修補・代替物引渡し・不足分引渡し）\n2. 代金減額請求\n3. 損害賠償請求\n4. 契約の解除",
+        memo: "原則としてまず追完請求を行い、相当の期間を定めて催告しても追完されない場合などに代金減額請求や解除へ進める。"
+      },
+
+      // 06_経営情報システム（5問）
+      {
+        category: "06_経営情報システム",
+        subCategory: "システム開発・アーキテクチャ",
+        question: "ERP（Enterprise Resource Planning）パッケージを導入する際の一般的なアプローチとして、アドオン開発を極力抑え標準機能に合わせる考え方は？",
+        answer: "フィット＆ギャップ分析に基づく標準化（Fit to Standard）",
+        memo: "業務プロセスをERPの標準機能に合わせていくことで、導入コストや保守・アップグレード時の改修負担を抑えやすくなる。"
+      },
+      {
+        category: "06_経営情報システム",
+        subCategory: "データベース・データ活用",
+        question: "リレーショナルデータベース（RDB）において、データの重複や更新時の不整合を防ぐためにテーブルを分割・整理する作業を何という？",
+        answer: "正規化（第1正規形〜第3正規形など）",
+        memo: "更新時異常（挿入異常・更新異常・削除異常）を防ぐのが目的。一方で参照性能を優先してあえて「非正規化」を行うケースもある。"
+      },
+      {
+        category: "06_経営情報システム",
+        subCategory: "情報セキュリティ",
+        question: "情報セキュリティの3要素（CIA）を構成する3つの概念は？",
+        answer: "1. 機密性（Confidentiality）：許可された人のみがアクセスできること\n2. 完全性（Integrity）：情報が正確かつ完全であり、改ざんされていないこと\n3. 可用性（Availability）：許可された人が必要なときに情報やシステムへアクセスできること",
+        memo: "近年はこれに真正性・責任追跡性・否認防止・信頼性などを加えた拡張概念も出題対象になる。"
+      },
+      {
+        category: "06_経営情報システム",
+        subCategory: "ネットワーク・クラウド",
+        question: "クラウドサービス形態のうち、インフラ（仮想サーバ・ストレージ・ネットワーク等）を提供するモデルは？",
+        answer: "IaaS（Infrastructure as a Service）",
+        memo: "SaaSは完成したソフトウェア、PaaSはアプリ開発・実行基盤、IaaSはインフラ基盤を提供する形態。"
+      },
+      {
+        category: "06_経営情報システム",
+        subCategory: "システム開発・マネジメント",
+        question: "ソフトウェア開発において、要件定義から設計・実装・テストまでを段階的・順次的に進める代表的な開発モデルは？",
+        answer: "ウォーターフォールモデル",
+        memo: "仕様が明確で変更が少ない案件に向く一方、要件変更が多い領域ではアジャイル開発やプロトタイピングが採られることが多い。"
+      },
+
+      // 07_中小企業経営・中小企業政策（5問）
+      {
+        category: "07_中小企業経営・中小企業政策",
+        subCategory: "中小企業白書（中小企業経営）",
+        question: "中小企業基本法における「製造業その他」の中小企業の定義（資本金または常時使用する従業員数の上限）は？",
+        answer: "資本金の額または出資の総額が 3億円以下、または常時使用する従業員の数が 300人以下",
+        memo: "卸売業は1億円以下または100人以下、サービス業は5,000万円以下または100人以下、小売業は5,000万円以下または50人以下（いずれか一方を満たせば中小企業者）。"
+      },
+      {
+        category: "07_中小企業経営・中小企業政策",
+        subCategory: "中小企業白書（中小企業経営）",
+        question: "中小企業の事業承継において、親族内承継・従業員承継と並ぶ第3の選択肢として近年注目が高まっている手法は？",
+        answer: "M&A（第三者承継・親族外承継）",
+        memo: "後継者難の解消や事業の存続・発展を目的として、外部企業への譲渡や事業引継ぎ支援拠点などの活用が進められている。"
+      },
+      {
+        category: "07_中小企業経営・中小企業政策",
+        subCategory: "中小企業政策",
+        question: "中小企業が新製品・新サービス開発や生産プロセスの改善に必要な設備投資を行う際に活用される代表的な補助金の一つは？",
+        answer: "ものづくり・商業・サービス生産力向上促進補助金（いわゆる「ものづくり補助金」）",
+        memo: "革新的サービスの開発や試作品開発、生産プロセス改善の設備投資などを支援する中小企業向け施策の代表例。"
+      },
+      {
+        category: "07_中小企業経営・中小企業政策",
+        subCategory: "中小企業政策",
+        question: "小規模事業者が商工会・商工会議所の支援を受けながら経営計画を作成し、販路開拓などに取り組む際に活用される補助金は？",
+        answer: "小規模事業者持続化補助金",
+        memo: "小規模企業者（製造業その他は従業員20人以下、商業・サービス業は5人以下）が対象となる点が基本。"
+      },
+      {
+        category: "07_中小企業経営・中小企業政策",
+        subCategory: "中小企業政策",
+        question: "中小企業の経営力強化や事業再生・経営改善を支援するため、都道府県ごとに設置されている公的相談窓口機関は？",
+        answer: "よろず支援拠点",
+        memo: "売上拡大、資金繰り、IT活用、事業承継など中小企業・小規模事業者の経営上の相談にワンストップで無料で対応する拠点。"
+      }
+    ];
+
+    let allCards = [...INITIAL_SAMPLE_CARDS];
+    let viewCards = [...allCards];
+    let currentIndex = 0;
+    let isAnswerVisible = false;
+
+    const categoryText = document.getElementById("categoryText");
+    const categorySep = document.getElementById("categorySep");
+    const subCategoryText = document.getElementById("subCategoryText");
+    const questionText = document.getElementById("questionText");
+    const answerSection = document.getElementById("answerSection");
+    const answerText = document.getElementById("answerText");
+    const memoContainer = document.getElementById("memoContainer");
+    const memoText = document.getElementById("memoText");
+    const progressText = document.getElementById("progressText");
+    const actionBtn = document.getElementById("actionBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const tapArea = document.getElementById("tapArea");
+    const jsonInput = document.getElementById("jsonInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const subCategoryFilter = document.getElementById("subCategoryFilter");
+
+    function populateFilters() {
+      const selectedCat = categoryFilter.value;
+      const categories = [...new Set(allCards.map(c => c.category).filter(Boolean))];
+
+      categoryFilter.innerHTML = `<option value="ALL">全科目</option>`;
+      categories.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        if (cat === selectedCat) opt.selected = true;
+        categoryFilter.appendChild(opt);
+      });
+
+      updateSubCategoryOptions();
+    }
+
+    function updateSubCategoryOptions() {
+      const selectedCat = categoryFilter.value;
+      const prevSub = subCategoryFilter.value;
+      const base = selectedCat === "ALL"
+        ? allCards
+        : allCards.filter(c => c.category === selectedCat);
+
+      const subs = [...new Set(base.map(c => c.subCategory).filter(Boolean))];
+      subCategoryFilter.innerHTML = `<option value="ALL">全分野</option>`;
+      subs.forEach(sub => {
+        const opt = document.createElement("option");
+        opt.value = sub;
+        opt.textContent = sub;
+        if (sub === prevSub) opt.selected = true;
+        subCategoryFilter.appendChild(opt);
+      });
+    }
+
+    function applyFilter() {
+      const cat = categoryFilter.value;
+      const sub = subCategoryFilter.value;
+
+      viewCards = allCards.filter(item => {
+        const matchCat = cat === "ALL" || item.category === cat;
+        const matchSub = sub === "ALL" || item.subCategory === sub;
+        return matchCat && matchSub;
+      });
+
+      currentIndex = 0;
+      isAnswerVisible = false;
+      renderCard();
+    }
+
+    function renderCard() {
+      if (viewCards.length === 0) {
+        categoryText.textContent = "該当なし";
+        categorySep.style.display = "none";
+        subCategoryText.style.display = "none";
+        questionText.textContent = "選択した条件に一致する問題がありません。フィルタを変更してください。";
+        answerSection.classList.remove("visible");
+        progressText.textContent = "0 / 0";
+        return;
+      }
+
+      const item = viewCards[currentIndex];
+      const hasCat = Boolean(item.category);
+      const hasSub = Boolean(item.subCategory);
+
+      categoryText.textContent = item.category || "";
+      categoryText.style.display = hasCat ? "inline-block" : "none";
+
+      subCategoryText.textContent = item.subCategory || "";
+      subCategoryText.style.display = hasSub ? "inline-block" : "none";
+
+      categorySep.style.display = (hasCat && hasSub) ? "inline" : "none";
+
+      questionText.textContent = item.question;
+      answerText.textContent = item.answer;
+
+      if (item.memo && item.memo.trim() !== "") {
+        memoText.textContent = item.memo;
+        memoContainer.style.display = "block";
+      } else {
+        memoContainer.style.display = "none";
+      }
+
+      if (isAnswerVisible) {
+        answerSection.classList.add("visible");
+        actionBtn.textContent = "次の問題へ →";
+      } else {
+        answerSection.classList.remove("visible");
+        actionBtn.textContent = "回答を表示";
+      }
+
+      progressText.textContent = `${currentIndex + 1} / ${viewCards.length}`;
+    }
+
+    function handleNextOrReveal() {
+      if (viewCards.length === 0) return;
+      if (!isAnswerVisible) {
+        isAnswerVisible = true;
+        renderCard();
+      } else {
+        isAnswerVisible = false;
+        currentIndex = (currentIndex + 1) % viewCards.length;
+        renderCard();
+      }
+    }
+
+    function handlePrev() {
+      if (viewCards.length === 0) return;
+      isAnswerVisible = false;
+      currentIndex = (currentIndex - 1 + viewCards.length) % viewCards.length;
+      renderCard();
+    }
+
+    function shuffleCards() {
+      for (let i = viewCards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [viewCards[i], viewCards[j]] = [viewCards[j], viewCards[i]];
+      }
+      currentIndex = 0;
+      isAnswerVisible = false;
+      renderCard();
+    }
+
+    tapArea.addEventListener("click", (e) => {
+      if (e.target.closest("select, button, label")) return;
+      handleNextOrReveal();
+    });
+
+    actionBtn.addEventListener("click", handleNextOrReveal);
+    prevBtn.addEventListener("click", handlePrev);
+    shuffleBtn.addEventListener("click", shuffleCards);
+
+    categoryFilter.addEventListener("change", () => {
+      updateSubCategoryOptions();
+      applyFilter();
+    });
+
+    subCategoryFilter.addEventListener("change", applyFilter);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "Enter") {
+        if (document.activeElement && document.activeElement.tagName === "SELECT") return;
+        e.preventDefault();
+        handleNextOrReveal();
+      } else if (e.code === "ArrowLeft") {
+        handlePrev();
+      }
+    });
+
+    // JSON読み込み時はすべて洗い替え
+    jsonInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            allCards = parsed.map(item => ({ ...item }));
+            viewCards = [...allCards];
+            currentIndex = 0;
+            isAnswerVisible = false;
+            categoryFilter.value = "ALL";
+            subCategoryFilter.value = "ALL";
+            populateFilters();
+            renderCard();
+          } else {
+            alert("有効な問題配列が含まれていません。");
+          }
+        } catch (err) {
+          alert("JSONのパースに失敗しました: " + err.message);
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    populateFilters();
+    renderCard();
+  </script>
+</body>
+</html>
