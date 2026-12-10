@@ -169,19 +169,25 @@
       flex-shrink: 0;
     }
 
-    /* 回答・メモエリア */
+    /* 回答・メモエリア（破線は問題表示時から常時表示） */
     .answer-section {
-      display: none;
+      display: flex;
       flex-direction: column;
       gap: 10px;
       padding-top: 10px;
       border-top: 1px dashed var(--border);
       flex: 1;
       overflow: hidden;
+    }
+
+    .answer-content {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
       animation: fadeIn 0.15s ease-out;
     }
 
-    .answer-section.visible {
+    .answer-content.visible {
       display: flex;
     }
 
@@ -276,12 +282,14 @@
       <div class="question-box" id="questionText">読み込み中...</div>
 
       <div class="answer-section" id="answerSection">
-        <div class="answer-block">
-          <div class="answer-label">ANSWER</div>
-          <div class="answer-text" id="answerText"></div>
-        </div>
-        <div class="memo-box" id="memoContainer">
-          <div id="memoText"></div>
+        <div class="answer-content" id="answerContent">
+          <div class="answer-block">
+            <div class="answer-label">ANSWER</div>
+            <div class="answer-text" id="answerText"></div>
+          </div>
+          <div class="memo-box" id="memoContainer">
+            <div id="memoText"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -634,7 +642,7 @@
     const categorySep = document.getElementById("categorySep");
     const subCategoryText = document.getElementById("subCategoryText");
     const questionText = document.getElementById("questionText");
-    const answerSection = document.getElementById("answerSection");
+    const answerContent = document.getElementById("answerContent");
     const answerText = document.getElementById("answerText");
     const memoContainer = document.getElementById("memoContainer");
     const memoText = document.getElementById("memoText");
@@ -706,7 +714,7 @@
         categorySep.style.display = "none";
         subCategoryText.style.display = "none";
         questionText.textContent = "選択した条件に一致する問題がありません。フィルタを変更してください。";
-        answerSection.classList.remove("visible");
+        answerContent.classList.remove("visible");
         progressText.textContent = "0 / 0";
         return;
       }
@@ -734,9 +742,9 @@
       }
 
       if (isAnswerVisible) {
-        answerSection.classList.add("visible");
+        answerContent.classList.add("visible");
       } else {
-        answerSection.classList.remove("visible");
+        answerContent.classList.remove("visible");
       }
 
       progressText.textContent = `${currentIndex + 1} / ${viewCards.length}`;
