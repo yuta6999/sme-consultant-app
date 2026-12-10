@@ -104,8 +104,8 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 12px 16px;
-      overflow-y: auto;
+      padding: 12px 16px calc(var(--safe-bottom) + 14px);
+      overflow: hidden;
       cursor: pointer;
     }
 
@@ -120,6 +120,7 @@
       justify-content: flex-start;
       gap: 12px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
     }
 
     .category-group {
@@ -127,6 +128,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .category-badge {
@@ -153,11 +155,18 @@
       font-weight: bold;
     }
 
+    /* 質問欄（高さ固定・上寄せ） */
     .question-box {
-      font-size: 1.18rem;
+      height: clamp(92px, 16dvh, 140px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      font-size: 1.15rem;
       font-weight: bold;
-      line-height: 1.5;
+      line-height: 1.48;
       white-space: pre-wrap;
+      overflow: hidden;
+      flex-shrink: 0;
     }
 
     /* 回答・メモエリア */
@@ -167,6 +176,8 @@
       gap: 10px;
       padding-top: 10px;
       border-top: 1px dashed var(--border);
+      flex: 1;
+      overflow: hidden;
       animation: fadeIn 0.15s ease-out;
     }
 
@@ -174,77 +185,55 @@
       display: flex;
     }
 
+    /* 回答欄（高さ固定・上寄せ） */
+    .answer-block {
+      height: clamp(120px, 24dvh, 210px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
     .answer-label {
       font-size: 0.72rem;
       color: var(--accent);
       font-weight: bold;
       letter-spacing: 0.05em;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
+      flex-shrink: 0;
     }
 
     .answer-text {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: bold;
       color: #60a5fa;
-      line-height: 1.45;
+      line-height: 1.42;
       white-space: pre-wrap;
+      overflow: hidden;
     }
 
-    /* ブラウザ高さ基準の高さ固定・上寄せ・内部スクロール */
+    /* メモ欄（高さ固定・上寄せ・スクロールなし） */
     .memo-box {
+      height: clamp(100px, 18dvh, 165px);
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
       align-items: stretch;
-      height: clamp(110px, 22dvh, 220px);
       background-color: var(--memo-bg);
       border-left: 3px solid var(--accent);
       padding: 8px 11px;
       border-radius: 0 6px 6px 0;
-      font-size: 0.88rem;
-      line-height: 1.5;
+      font-size: 0.86rem;
+      line-height: 1.45;
       color: #d1d5db;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      cursor: auto;
+      overflow: hidden;
+      flex-shrink: 0;
     }
 
     #memoText {
       white-space: pre-wrap;
       width: 100%;
-    }
-
-    /* フッター（下部に余白＋セーフエリア確保） */
-    footer {
-      padding-top: 10px;
-      padding-left: 16px;
-      padding-right: 16px;
-      padding-bottom: calc(var(--safe-bottom) + 16px);
-      background-color: var(--card-bg);
-      border-top: 1px solid var(--border);
-      display: flex;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-
-    .btn-prev {
-      flex: 1;
-      padding: 13px;
-      font-size: 0.92rem;
-    }
-
-    .btn-action {
-      flex: 3;
-      padding: 13px;
-      font-size: 0.98rem;
-      font-weight: bold;
-      background-color: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .btn-action:active {
-      background-color: var(--accent-hover);
     }
 
     @keyframes fadeIn {
@@ -283,10 +272,11 @@
         <span class="category-sep" id="categorySep">&gt;</span>
         <span class="sub-category-badge" id="subCategoryText">戦略論</span>
       </div>
+
       <div class="question-box" id="questionText">読み込み中...</div>
 
       <div class="answer-section" id="answerSection">
-        <div>
+        <div class="answer-block">
           <div class="answer-label">ANSWER</div>
           <div class="answer-text" id="answerText"></div>
         </div>
@@ -296,11 +286,6 @@
       </div>
     </div>
   </main>
-
-  <footer>
-    <button class="btn-prev" id="prevBtn">← 前へ</button>
-    <button class="btn-action" id="actionBtn">回答を表示</button>
-  </footer>
 
   <script>
     const INITIAL_SAMPLE_CARDS = [
@@ -654,8 +639,6 @@
     const memoContainer = document.getElementById("memoContainer");
     const memoText = document.getElementById("memoText");
     const progressText = document.getElementById("progressText");
-    const actionBtn = document.getElementById("actionBtn");
-    const prevBtn = document.getElementById("prevBtn");
     const shuffleBtn = document.getElementById("shuffleBtn");
     const tapArea = document.getElementById("tapArea");
     const jsonInput = document.getElementById("jsonInput");
@@ -746,17 +729,14 @@
       if (item.memo && item.memo.trim() !== "") {
         memoText.textContent = item.memo;
         memoContainer.style.display = "flex";
-        memoContainer.scrollTop = 0;
       } else {
         memoContainer.style.display = "none";
       }
 
       if (isAnswerVisible) {
         answerSection.classList.add("visible");
-        actionBtn.textContent = "次の問題へ →";
       } else {
         answerSection.classList.remove("visible");
-        actionBtn.textContent = "回答を表示";
       }
 
       progressText.textContent = `${currentIndex + 1} / ${viewCards.length}`;
@@ -796,17 +776,11 @@
       toggleSettingsDrawer();
     });
 
-    memoContainer.addEventListener("click", (e) => {
-      e.stopPropagation();
-    });
-
     tapArea.addEventListener("click", (e) => {
-      if (e.target.closest("select, button, label, #memoContainer")) return;
+      if (e.target.closest("select, button, label")) return;
       handleNextOrReveal();
     });
 
-    actionBtn.addEventListener("click", handleNextOrReveal);
-    prevBtn.addEventListener("click", handlePrev);
     shuffleBtn.addEventListener("click", shuffleCards);
 
     categoryFilter.addEventListener("change", () => {
@@ -818,7 +792,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.code === "Space" || e.code === "Enter") {
-        if (document.activeElement && (document.activeElement.tagName === "SELECT" || document.activeElement.closest("#memoContainer"))) return;
+        if (document.activeElement && document.activeElement.tagName === "SELECT") return;
         e.preventDefault();
         handleNextOrReveal();
       } else if (e.code === "ArrowLeft") {
@@ -861,4 +835,3 @@
   </script>
 </body>
 </html>
-
